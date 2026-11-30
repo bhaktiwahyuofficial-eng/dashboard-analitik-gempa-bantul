@@ -1,135 +1,138 @@
 # Dashboard Analitik Kejadian Gempa Kabupaten Bantul
 
-Dashboard berbasis web untuk menyajikan analisis data historis kejadian gempa Kabupaten Bantul serta informasi gempa terkini dari BMKG. Aplikasi memisahkan data historis yang diolah melalui backend dari feed gempa terkini yang diambil langsung oleh frontend.
+Dashboard berbasis web untuk menyajikan data historis kejadian gempa Kabupaten Bantul dan informasi gempa terkini. Aplikasi menggabungkan data historis dari **Sedata Sebantul** dengan feed informasi gempa dari **BMKG**, kemudian menyajikannya melalui antarmuka analitik yang responsif.
 
-## Gambaran umum
+<p align="center">
+  <img src="docs/images/dashboard-preview.png" alt="Tampilan Dashboard Analitik Kejadian Gempa Kabupaten Bantul" width="100%">
+</p>
 
-Aplikasi terdiri dari dua bagian utama:
+<p align="center">
+  <a href="https://dashboard-analitik-gempa-bantul-bdj.vercel.app">Buka Dashboard</a>
+  ·
+  <a href="https://dashboard-analitik-gempa-bantul.vercel.app/docs">Dokumentasi API</a>
+</p>
 
-- **Backend (FastAPI):** mengambil data indikator `9.24.0002` dari halaman detail Sedata Sebantul, mem-parsing tabel sumber, melakukan pemeriksaan konsistensi, dan menyediakan data historis melalui API.
-- **Frontend (React + Vite):** menampilkan dashboard, grafik analitik, peta episenter, serta informasi gempa terkini dari BMKG.
+## Ringkasan Proyek
 
-## Fitur
+| Informasi | Keterangan |
+|---|---|
+| Nama proyek | Dashboard Analitik Kejadian Gempa Kabupaten Bantul |
+| Jenis | Aplikasi web analitik dan pemantauan informasi gempa |
+| Frontend | React 19, Vite |
+| Backend | Python, FastAPI |
+| Visualisasi | Recharts, ApexCharts |
+| Peta | Leaflet dan OpenStreetMap |
+| Sumber data historis | Sedata Sebantul — indikator `9.24.0002` |
+| Sumber informasi gempa terkini | BMKG — feed informasi gempa |
+| Deployment | Vercel |
+| Status | Telah dipublikasikan |
 
-- Visualisasi data historis kejadian gempa per bulan untuk tahun 2024, 2025, dan 2026.
-- Pengelompokan rincian berdasarkan kategori magnitudo.
-- Pemeriksaan konsistensi antara indikator utama, total bulanan, dan rincian magnitudo.
-- Endpoint diagnostik untuk membantu memeriksa masalah pembacaan dan validasi sumber.
-- Informasi gempa terkini dari feed BMKG, termasuk magnitudo, waktu, wilayah, koordinat, kedalaman, dan informasi lain yang tersedia pada respons sumber.
-- Pembaruan feed gempa terkini secara berkala setiap 120 detik, dengan tombol refresh manual.
-- Peta Leaflet yang berpusat di Kabupaten Bantul. Marker episenter hanya ditampilkan apabila teks wilayah pada laporan BMKG menyebut Bantul/DIY dan koordinatnya valid.
+## Fitur Utama
 
-## Sumber data dan batasan
+- **Ringkasan data historis** — menampilkan informasi kejadian gempa berdasarkan periode dan kategori magnitudo.
+- **Visualisasi analitik** — menyajikan tren dan distribusi data gempa dalam bentuk grafik.
+- **Filter data** — membantu pengguna meninjau data berdasarkan tahun dan kategori yang tersedia pada dashboard.
+- **Validasi data** — backend memeriksa konsistensi total data dan rincian magnitudo sebelum data disajikan.
+- **Peta pemantauan episenter** — menampilkan informasi lokasi gempa yang memenuhi penyaringan wilayah Bantul/DIY dan koordinat yang valid.
+- **Informasi gempa terkini** — mengambil feed gempa dari BMKG dan menyediakan pembaruan informasi.
+- **API terdokumentasi** — endpoint backend dapat diperiksa melalui Swagger UI.
 
-### Data historis
+## Sumber Data
 
-- **Sumber:** Sedata Sebantul, halaman detail indikator.
-- **Kode indikator:** `9.24.0002`.
-- **Periode yang diminta backend:** 2024–2026.
-- **Halaman sumber:** <https://data.bantulkab.go.id/search/detail>
+### 1. Sedata Sebantul
 
-Backend mengambil halaman sumber secara langsung, kemudian membaca tabel HTML. Data pada endpoint dashboard hanya dikirim apabila pemeriksaan validasi backend berhasil. Jika sumber tidak dapat diakses atau data tidak lolos validasi, endpoint `/api/dashboard-data` mengembalikan HTTP 503; aplikasi tidak mengganti data sumber dengan data demo. Rincian yang tidak tersedia pada sumber tidak boleh dianggap sebagai angka nol atau angka perkiraan.
+Data historis diambil dari portal data Kabupaten Bantul, pada indikator **Jumlah kejadian gempa menurut bulan dan magnitudo** dengan kode indikator `9.24.0002`.
 
-### Gempa terkini
+- Portal: [Sedata Sebantul – Detail Indikator](https://data.bantulkab.go.id/search/detail?data_id=9.24.0002&ryear=2024+-+2026)
+- Periode yang dikonfigurasi pada aplikasi: 2024–2026.
+- Data diproses oleh backend FastAPI dan melewati pemeriksaan validasi sebelum dikirim ke frontend.
 
-- **Sumber:** BMKG – feed gempa terkini (TEWS).
-- **Endpoint JSON:** <https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json>
-- **Direktori aset TEWS:** <https://data.bmkg.go.id/DataMKG/TEWS/>
+### 2. BMKG
 
-Widget gempa terkini dan peta mengambil feed BMKG langsung dari browser. Karena feed tersebut berisi laporan gempa terkini berskala nasional, laporan yang tampil tidak selalu merupakan kejadian di Kabupaten Bantul. Peta tetap berpusat di Bantul dan hanya menambahkan marker apabila keterangan wilayah laporan menyebut Bantul atau wilayah DIY yang dikenali aplikasi serta koordinatnya valid. Peta ini bukan peta bahaya atau peta risiko dan tidak menyimpulkan bahwa suatu wilayah aman atau tidak aman.
+Informasi gempa terkini diambil dari feed BMKG:
 
-### Peta dasar
+- Feed: [Data gempa terkini BMKG](https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json)
+- Widget frontend memperbarui feed secara berkala dan menyediakan pembaruan manual.
+- Peta menerapkan penyaringan wilayah Bantul/DIY serta pemeriksaan koordinat sebelum menampilkan penanda.
 
-Peta menggunakan Leaflet dengan tile OpenStreetMap. Atribusi OpenStreetMap ditampilkan di dalam peta.
+> **Catatan:** Feed gempa BMKG merupakan feed nasional. Peta pada aplikasi menyaring informasi berdasarkan teks wilayah dan koordinat yang tersedia; karena itu, peta bukan representasi seluruh kejadian gempa nasional.
+
+## Arsitektur Aplikasi
+
+```text
+Pengguna
+   |
+   v
+Frontend React + Vite (Vercel)
+   |                         \
+   | HTTPS API                \ Feed BMKG
+   v                           v
+Backend FastAPI (Vercel)      BMKG
+   |
+   v
+Portal data Sedata Sebantul
+```
+
+Frontend dan backend dideploy sebagai dua proyek Vercel yang terpisah:
+
+- **Frontend:** [dashboard-analitik-gempa-bantul-bdj.vercel.app](https://dashboard-analitik-gempa-bantul-bdj.vercel.app)
+- **Backend API:** [dashboard-analitik-gempa-bantul.vercel.app](https://dashboard-analitik-gempa-bantul.vercel.app)
+- **Swagger UI:** [Dokumentasi API](https://dashboard-analitik-gempa-bantul.vercel.app/docs)
 
 ## Teknologi
 
-### Backend
+| Bagian | Teknologi |
+|---|---|
+| Bahasa backend | Python |
+| Backend API | FastAPI |
+| Pengambilan HTTP | HTTPX |
+| Pengolahan data | Pandas |
+| Konfigurasi environment | python-dotenv |
+| Bahasa frontend | JavaScript |
+| UI frontend | React 19 |
+| Build tool | Vite |
+| Grafik | Recharts, ApexCharts |
+| Peta | Leaflet, OpenStreetMap |
+| Animasi dan notifikasi | Framer Motion, React Hot Toast |
+| Hosting | Vercel |
+| Version control | Git dan GitHub |
 
-- Python
-- FastAPI
-- Uvicorn
-- HTTPX
-- pandas
-- python-dotenv
+## Menjalankan Proyek Secara Lokal
 
-### Frontend
+### Prasyarat
 
-- React
-- Vite
-- Axios
-- Recharts dan ApexCharts
-- Leaflet
-- Tailwind CSS
-- Framer Motion
-- Lucide React
-- React Hot Toast
+- Python sesuai versi yang kompatibel dengan dependensi proyek.
+- Node.js dan npm.
+- Git.
 
-## Struktur direktori
+### 1. Clone repository
 
-```text
-bantul-dashboard/
-├── main.py
-├── requirements.txt
-├── .env.example
-├── .gitignore
-└── frontend-dashboard/
-    ├── .env.example
-    ├── package.json
-    ├── package-lock.json
-    ├── index.html
-    ├── vite.config.js
-    ├── public/
-    └── src/
-        ├── App.jsx
-        ├── App.css
-        ├── index.css
-        ├── main.jsx
-        ├── assets/
-        └── components/
+```bash
+git clone https://github.com/bhaktiwahyuofficial-eng/dashboard-analitik-gempa-bantul.git
+cd dashboard-analitik-gempa-bantul
 ```
 
-Folder virtual environment (`env`), `node_modules`, cache Python, dan hasil build (`dist`) tidak perlu disimpan di repositori.
+### 2. Menyiapkan backend
 
-## Persyaratan
-
-- Python yang kompatibel dengan versi paket pada `requirements.txt`.
-- Node.js dan npm yang kompatibel dengan Vite pada `frontend-dashboard/package.json`.
-- Koneksi internet untuk mengambil data Sedata Sebantul, feed BMKG, dan tile OpenStreetMap.
-
-Periksa instalasi:
-
-```powershell
-python --version
-node --version
-npm --version
-```
-
-## Instalasi dan menjalankan aplikasi
-
-### 1. Siapkan backend
-
-Buka PowerShell pada direktori utama proyek:
+Buat dan aktifkan virtual environment (contoh Windows PowerShell):
 
 ```powershell
 python -m venv env
 .\env\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-Copy-Item .env.example .env
 ```
 
-Buka `.env` dan sesuaikan nilai konfigurasi jika diperlukan:
+Pasang dependensi:
 
-```dotenv
+```powershell
+pip install -r requirements.txt
+```
+
+Salin `.env.example` menjadi `.env`, lalu sesuaikan konfigurasi jika diperlukan:
+
+```env
 DEFAULT_INSTANSI_CD=20020
 IZINKAN_RINCIAN_KOSONG=1
 ```
-
-Keterangan:
-
-- `DEFAULT_INSTANSI_CD`: kode instansi yang dikirim pada header permintaan ke Sedata Sebantul. Kode bawaan pada contoh adalah `20020`.
-- `IZINKAN_RINCIAN_KOSONG`: pengaturan kebijakan untuk rincian magnitudo yang kosong. Nilai bawaan `1`; nilai `0` mengaktifkan perilaku validasi yang lebih ketat.
 
 Jalankan backend:
 
@@ -137,21 +140,22 @@ Jalankan backend:
 uvicorn main:app --reload
 ```
 
-Backend berjalan secara default pada `http://127.0.0.1:8000`.
+Backend lokal berjalan pada `http://127.0.0.1:8000`.
 
-### 2. Siapkan frontend
+Dokumentasi API lokal: `http://127.0.0.1:8000/docs`.
 
-Buka terminal PowerShell kedua, lalu masuk ke direktori frontend:
+### 3. Menyiapkan frontend
+
+Buka terminal baru:
 
 ```powershell
-Set-Location .\frontend-dashboard
-npm install
-Copy-Item .env.example .env
+cd frontend-dashboard
+npm ci
 ```
 
-Isi `.env` frontend:
+Salin `frontend-dashboard/.env.example` menjadi `frontend-dashboard/.env`, lalu isi alamat backend:
 
-```dotenv
+```env
 VITE_API_BASE_URL=http://127.0.0.1:8000
 ```
 
@@ -161,40 +165,77 @@ Jalankan frontend:
 npm run dev
 ```
 
-Buka alamat yang ditampilkan Vite di terminal (umumnya `http://localhost:5173`). Biarkan backend dan frontend berjalan pada terminal masing-masing.
+Vite akan menampilkan alamat lokal frontend pada terminal.
 
-## Endpoint backend
-
-| Method | Endpoint | Fungsi |
-|---|---|---|
-| `GET` | `/api/dashboard-data` | Mengambil data dashboard historis setelah validasi berhasil. Dapat mengembalikan HTTP 503 apabila sumber tidak tersedia atau validasi gagal. |
-| `GET` | `/api/debug-validation` | Menampilkan informasi pembacaan sumber, diagnostik, dan hasil validasi untuk keperluan pemeriksaan. |
-
-Contoh membuka endpoint secara lokal:
-
-- <http://127.0.0.1:8000/api/dashboard-data>
-- <http://127.0.0.1:8000/api/debug-validation>
-
-## Pemeriksaan sebelum publikasi
-
-Frontend dapat diuji dengan perintah berikut dari direktori `frontend-dashboard`:
+Untuk membuat build produksi lokal:
 
 ```powershell
-npm audit
 npm run build
 ```
 
-Build frontend yang telah diuji pada lingkungan pengembangan menghasilkan build produksi. Vite dapat menampilkan peringatan ukuran chunk JavaScript; peringatan tersebut bukan kegagalan build dan dapat menjadi pekerjaan optimasi berikutnya.
+## Endpoint API
 
-## Catatan keamanan dan penggunaan
+| Method | Endpoint | Kegunaan |
+|---|---|---|
+| GET | `/api/dashboard-data` | Mengambil data dashboard |
+| GET | `/api/debug-validation` | Memeriksa hasil validasi data |
 
-- Jangan mengunggah `.env`, token, password, atau konfigurasi lokal yang bersifat rahasia.
-- Gunakan `.env.example` sebagai contoh konfigurasi; jangan menyalin nilai rahasia ke dalamnya.
-- Endpoint `/api/debug-validation` ditujukan untuk diagnostik. Pertimbangkan pembatasan akses atau penonaktifan pada deployment publik apabila detail diagnostik tidak perlu diekspos.
-- Konfigurasi CORS backend saat ini mengizinkan semua origin untuk kebutuhan pengembangan. Sebelum deployment publik, batasi `allow_origins` ke domain frontend yang benar-benar digunakan dan tinjau kembali pengaturan kredensial.
-- Feed BMKG diakses langsung oleh browser sehingga ketersediaan widget bergantung pada layanan sumber dan kebijakan akses browser dari sumber tersebut.
-- Repositori ini belum menetapkan lisensi. Tambahkan file lisensi hanya setelah hak atas kode, aset, dan materi yang digunakan dipastikan.
+Dokumentasi interaktif tersedia di `/docs` pada alamat backend.
 
-## Status pengembangan
+## Konfigurasi Deployment
 
-Proyek ini merupakan dashboard analitik dan pemantauan informasi gempa. Data historis bergantung pada ketersediaan serta kelengkapan sumber Sedata Sebantul, sedangkan data gempa terkini bergantung pada feed BMKG. Informasi pada dashboard tidak menggantikan informasi resmi kebencanaan atau penilaian teknis dari instansi berwenang.
+### Backend — Vercel
+
+Environment variables yang digunakan:
+
+| Key | Contoh nilai |
+|---|---|
+| `DEFAULT_INSTANSI_CD` | `20020` |
+| `IZINKAN_RINCIAN_KOSONG` | `1` |
+
+### Frontend — Vercel
+
+Atur Root Directory ke `frontend-dashboard`, kemudian tambahkan:
+
+| Key | Contoh nilai |
+|---|---|
+| `VITE_API_BASE_URL` | `https://dashboard-analitik-gempa-bantul.vercel.app` |
+
+Jangan mengunggah file `.env` yang berisi konfigurasi lokal atau rahasia ke repository. Gunakan `.env.example` sebagai contoh konfigurasi.
+
+## Struktur Repository
+
+```text
+dashboard-analitik-gempa-bantul/
+├── main.py
+├── requirements.txt
+├── .env.example
+├── README.md
+└── frontend-dashboard/
+    ├── package.json
+    ├── package-lock.json
+    ├── .env.example
+    ├── index.html
+    └── src/
+        ├── App.jsx
+        ├── App.css
+        ├── index.css
+        └── components/
+            ├── GrafikTrenKebencanaan.jsx
+            ├── Header.jsx
+            ├── HeaderPemisahBantul.jsx
+            ├── IndikatorSkalaGempa.jsx
+            ├── PetaEpisenterGempa.jsx
+            └── WidgetGempaTerkini.jsx
+```
+
+## Batasan dan Catatan
+
+- Ketersediaan dashboard bergantung pada akses ke portal Sedata Sebantul dan layanan BMKG.
+- Isi dan waktu pemutakhiran data mengikuti sumber masing-masing; waktu pengambilan oleh dashboard tidak selalu sama dengan waktu pemutakhiran portal sumber.
+- Informasi yang ditampilkan merupakan sarana pemantauan dan analisis data, bukan sistem peringatan dini resmi.
+- Paket hosting dan batas penggunaan mengikuti ketentuan layanan Vercel yang berlaku.
+
+## Lisensi
+
+Belum ada lisensi open-source yang ditetapkan pada repository ini. Penggunaan ulang kode harus mendapat izin pemilik repository sampai lisensi ditambahkan.
