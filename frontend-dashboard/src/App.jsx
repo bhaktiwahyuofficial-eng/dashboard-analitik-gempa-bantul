@@ -7,6 +7,7 @@ import IndikatorSkalaGempa from './components/IndikatorSkalaGempa';
 import WidgetGempaTerkini from './components/WidgetGempaTerkini';
 import PetaEpisenterGempa from './components/PetaEpisenterGempa';
 import HeaderPemisahBantul from './components/HeaderPemisahBantul';
+import DashboardFooter from './components/DashboardFooter';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   BarChart3,
@@ -1084,6 +1085,9 @@ function App() {
           )}
 
         </motion.main>
+
+        {/* FOOTER IDENTITAS, SUMBER DATA, DAN TRANSPARANSI */}
+        <DashboardFooter />
       </div>
 
     </div>
