@@ -569,7 +569,7 @@ function App() {
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-[#4282aa]" /> Analisis Komparasi Kebencanaan Kab. Bantul
+                    <TrendingUp className="w-5 h-5 text-[#4282aa]" /> Analisis Komparasi Gempa Kab. Bantul
                   </h2>
 
                   {/* Dropdown Filter Tahun Dinamis */}
@@ -830,7 +830,7 @@ function App() {
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
                   <TableIcon className="w-5 h-5 text-[#4282aa]" /> Tabel Rincian Gempa dan Magnitudo
                 </h2>
-                <p className="mt-2 max-w-2xl text-xs leading-relaxed text-slate-500">
+                <p className="mt-2 max-w-none text-xs leading-relaxed text-slate-500 xl:whitespace-nowrap">
                   Tabel menyajikan total kejadian bulanan dan jumlah kejadian pada setiap kelompok magnitudo berdasarkan data yang tersedia dari sumber.
                 </p>
               </div>
@@ -845,7 +845,6 @@ function App() {
 
             <div className="flex flex-col gap-1.5 border-b border-[#E6D597] bg-[#FBEFB8]/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <p className="text-xs text-slate-500">Menampilkan <strong className="text-slate-800">{filteredTableData.length}</strong> dari {dashboardData?.data_tabel?.length ?? 0} bulan.</p>
-              <p className="text-xs text-slate-500">Subtotal mengikuti baris yang sedang ditampilkan.</p>
             </div>
             {/* Tampilan kartu untuk ponsel; tabel penuh digunakan mulai tablet/desktop. */}
             <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:hidden">
