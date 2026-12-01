@@ -18,7 +18,6 @@ import {
   Layers,
   ShieldAlert,
   Database,
-  Filter,
   FileSpreadsheet,
   Info,
   AlertTriangle,
@@ -43,29 +42,6 @@ const staggerContainer = {
   }
 };
 
-// Menggambarkan kategori magnitudo tertinggi yang tercatat, bukan status risiko resmi.
-const klasifikasiMagnitudo = (magnitudes, totalKejadian = 0) => {
-  if (Number(magnitudes.m_atas_5) > 0) return 'M > 5,0';
-  if (Number(magnitudes.m_4_5) > 0) return 'M 4,1–5,0';
-  if (Number(magnitudes.m_3_4) > 0) return 'M 3,1–4,0';
-  if (Number(magnitudes.m_2_3) > 0) return 'M 2,1–3,0';
-  if (Number(magnitudes.m_bawah_2) > 0) return 'M ≤ 2,0';
-  if (Number(totalKejadian) > 0) return 'Kategori magnitudo belum tersedia';
-  return 'Tidak ada kejadian tercatat';
-};
-
-const deskripsiKategoriMagnitudo = (kategori) => {
-  switch (kategori) {
-    case 'M > 5,0': return 'Kategori magnitudo tertinggi yang ditemukan pada bulan ini: lebih dari 5,0.';
-    case 'M 4,1–5,0': return 'Kategori magnitudo tertinggi yang ditemukan pada bulan ini berada pada rentang 4,1–5,0.';
-    case 'M 3,1–4,0': return 'Kategori magnitudo tertinggi yang ditemukan pada bulan ini berada pada rentang 3,1–4,0.';
-    case 'M 2,1–3,0': return 'Kategori magnitudo tertinggi yang ditemukan pada bulan ini berada pada rentang 2,1–3,0.';
-    case 'M ≤ 2,0': return 'Kategori magnitudo tertinggi yang ditemukan pada bulan ini adalah 2,0 atau lebih kecil.';
-    case 'Kategori magnitudo belum tersedia': return 'Total kejadian tersedia, tetapi nilai kategori magnitudo tidak ditemukan. Periksa kelengkapan data sumber.';
-    default: return 'Tidak ada kejadian gempa yang tercatat pada data untuk bulan dan tahun terpilih.';
-  }
-};
-
 // True hanya jika sumber benar-benar mengirimkan kolom total untuk tahun tersebut.
 const hasYearData = (rows, year) =>
   Array.isArray(rows) && rows.some(row =>
@@ -78,16 +54,7 @@ const chartDescriptions = {
   donut: 'Lihat proporsi total kejadian menurut kelompok magnitudo untuk tahun terpilih.',
 };
 
-const MAGNITUDE_FILTERS = [
-  'Semua',
-  'M > 5,0',
-  'M 4,1–5,0',
-  'M 3,1–4,0',
-  'M 2,1–3,0',
-  'M ≤ 2,0',
-  'Kategori magnitudo belum tersedia',
-  'Tidak ada kejadian tercatat',
-];
+
 
 function ChartEmptyState({ title, description }) {
   return (
@@ -119,7 +86,6 @@ function App() {
 
   // STATE INTERAKTIF & GRAFIK
   const [activeChart, setActiveChart] = useState('twin');
-  const [filterKategoriMagnitudo, setFilterKategoriMagnitudo] = useState('Semua');
   const [activeMenu, setActiveMenu] = useState('analytics');
   const [selectedYear, setSelectedYear] = useState(2026);
 
@@ -220,25 +186,19 @@ function App() {
       previousYearAvailable ? `Total ${previousYear}` : `Pembanding ${previousYear} (tidak tersedia)`,
       `Total ${selectedYear}`,
       ...magnitudeFields.map(field => `${field.label} (${selectedYear})`),
-      `Kategori magnitudo tertinggi (${selectedYear})`,
     ];
 
     const rows = dashboardData.data_tabel.map(row => {
       const magnitudeValues = magnitudeFields.map(field =>
         Number(row[`${field.key}_${selectedYear}`] ?? 0)
       );
-      const magnitudes = Object.fromEntries(
-        magnitudeFields.map((field, index) => [field.key, magnitudeValues[index]])
-      );
       const totalKejadian = Number(row[`total_${selectedYear}`] ?? 0);
-      const kategori = klasifikasiMagnitudo(magnitudes, totalKejadian);
 
       return [
         escapeCsv(row.bulan),
         previousYearAvailable ? Number(row[`total_${previousYear}`] ?? 0) : '',
         totalKejadian,
         ...magnitudeValues,
-        escapeCsv(kategori),
       ];
     });
 
@@ -259,49 +219,24 @@ function App() {
     });
   };
 
-  const getBadgeColor = (kategori) => {
-    switch (kategori) {
-      case 'M > 5,0': return 'bg-red-50 text-red-700 border-red-200';
-      case 'M 4,1–5,0': return 'bg-orange-50 text-orange-700 border-orange-200';
-      case 'M 3,1–4,0': return 'bg-[#FBEFB8] text-[#7b6829] border-[#eed982]';
-      case 'M 2,1–3,0': return 'bg-sky-50 text-sky-700 border-sky-200';
-      case 'M ≤ 2,0': return 'bg-[#F6E9AE] text-[#356d8d] border-[#D7C66F]';
-      default: return 'bg-[#FBEFB8] text-slate-600 border-[#E6D597]';
-    }
-  };
-
-  // 1. Tabel dan kategori magnitudo mengikuti tahun yang dipilih
+  // Tabel rincian mengikuti tahun yang dipilih; hanya menampilkan nilai numerik sumber.
   const filteredTableData = useMemo(() => {
     const rows = dashboardData?.data_tabel ?? [];
     const previousYear = selectedYear - 1;
 
-    const mappedData = rows.map(row => {
-      const magnitudes = {
-        m_bawah_2: Number(row[`m_bawah_2_${selectedYear}`] ?? 0),
-        m_2_3: Number(row[`m_2_3_${selectedYear}`] ?? 0),
-        m_3_4: Number(row[`m_3_4_${selectedYear}`] ?? 0),
-        m_4_5: Number(row[`m_4_5_${selectedYear}`] ?? 0),
-        m_atas_5: Number(row[`m_atas_5_${selectedYear}`] ?? 0),
-      };
-
-      const displayTotal = Number(row[`total_${selectedYear}`] ?? 0);
-      const kategoriMagnitudo = klasifikasiMagnitudo(magnitudes, displayTotal);
-
-      return {
-        ...row,
-        previousTotal: hasYearData(rows, previousYear)
-          ? Number(row[`total_${previousYear}`] ?? 0)
-          : null,
-        displayTotal,
-        ...magnitudes,
-        kategoriMagnitudo,
-        deskripsiKategori: deskripsiKategoriMagnitudo(kategoriMagnitudo),
-      };
-    });
-
-    if (filterKategoriMagnitudo === 'Semua') return mappedData;
-    return mappedData.filter(row => row.kategoriMagnitudo === filterKategoriMagnitudo);
-  }, [dashboardData, filterKategoriMagnitudo, selectedYear]);
+    return rows.map(row => ({
+      ...row,
+      previousTotal: hasYearData(rows, previousYear)
+        ? Number(row[`total_${previousYear}`] ?? 0)
+        : null,
+      displayTotal: Number(row[`total_${selectedYear}`] ?? 0),
+      m_bawah_2: Number(row[`m_bawah_2_${selectedYear}`] ?? 0),
+      m_2_3: Number(row[`m_2_3_${selectedYear}`] ?? 0),
+      m_3_4: Number(row[`m_3_4_${selectedYear}`] ?? 0),
+      m_4_5: Number(row[`m_4_5_${selectedYear}`] ?? 0),
+      m_atas_5: Number(row[`m_atas_5_${selectedYear}`] ?? 0),
+    }));
+  }, [dashboardData, selectedYear]);
 
   const tableSubtotal = useMemo(() => {
     const rows = filteredTableData;
@@ -888,52 +823,17 @@ function App() {
             </div>
           </motion.div>
 
-          {/* --- SECTION 3: TABEL RINCIAN GEMPA & KATEGORI MAGNITUDO --- */}
+          {/* --- SECTION 3: TABEL RINCIAN GEMPA DAN MAGNITUDO --- */}
           <motion.div ref={tablesRef} variants={fadeInMotion} className="scroll-mt-24 overflow-hidden rounded-3xl border border-[#E6D597]/75 bg-[#FFF6CF]/95 shadow-[0_8px_30px_-24px_rgba(15,23,42,0.35)] transition-shadow duration-300 hover:shadow-md motion-reduce:transition-none">
             <div className="flex flex-col items-stretch gap-4 border-b border-[#E6D597] p-4 sm:items-start sm:p-6 xl:flex-row xl:items-center xl:justify-between">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
-                  <TableIcon className="w-5 h-5 text-[#4282aa]" /> Tabel Rincian Gempa & Kategori Magnitudo
+                  <TableIcon className="w-5 h-5 text-[#4282aa]" /> Tabel Rincian Gempa dan Magnitudo
                 </h2>
-                <p className="mt-2 w-full max-w-none text-xs leading-relaxed text-slate-500 whitespace-normal xl:whitespace-nowrap">
-  Kolom kategori menunjukkan <strong>rentang magnitudo tertinggi yang tercatat</strong> pada bulan dan tahun terpilih. Ini adalah ringkasan data, bukan penilaian risiko resmi.
-</p>
-                <div className="mt-3 hidden flex-wrap items-center gap-2 sm:flex">
-                  <span className="mr-1 flex items-center gap-1 text-xs font-semibold text-slate-400">
-                    <Filter className="h-3.5 w-3.5" /> Filter kategori:
-                  </span>
-                  {MAGNITUDE_FILTERS.map(filter => (
-                    <button
-                      key={filter}
-                      onClick={() => setFilterKategoriMagnitudo(filter)}
-                      aria-pressed={filterKategoriMagnitudo === filter}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4282aa] motion-reduce:transition-none ${
-                        filterKategoriMagnitudo === filter
-                          ? 'bg-[#244f68] text-white border-[#244f68] shadow-sm'
-                          : 'bg-[#FFF6CF] text-slate-500 border-[#E6D597] hover:bg-[#FBEFB8]'
-                      }`}
-                    >
-                      {filter}
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-3 sm:hidden">
-                  <label htmlFor="mobile-magnitude-filter" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-                    <Filter className="h-3.5 w-3.5" /> Filter kategori magnitudo
-                  </label>
-                  <select
-                    id="mobile-magnitude-filter"
-                    aria-label="Filter kategori magnitudo"
-                    value={filterKategoriMagnitudo}
-                    onChange={(event) => setFilterKategoriMagnitudo(event.target.value)}
-                    className="w-full rounded-xl border border-[#E6D597] bg-[#FFF6CF] px-3 py-2.5 text-sm font-semibold text-slate-700 shadow-sm outline-none focus:border-[#4282aa] focus:ring-2 focus:ring-[#d3e4eb]"
-                  >
-                    {MAGNITUDE_FILTERS.map(filter => <option key={filter} value={filter}>{filter}</option>)}
-                  </select>
-                </div>
-
+                <p className="mt-2 max-w-2xl text-xs leading-relaxed text-slate-500">
+                  Tabel menyajikan total kejadian bulanan dan jumlah kejadian pada setiap kelompok magnitudo berdasarkan data yang tersedia dari sumber.
+                </p>
               </div>
-
               <button
                 onClick={handleExportCSV}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#D7C66F] bg-[#F6E9AE] px-4 py-3 text-xs font-bold text-[#2d5d78] shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#F4E7AC] hover:shadow active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4282aa] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none sm:w-auto sm:py-2.5 whitespace-nowrap"
@@ -950,24 +850,15 @@ function App() {
             {/* Tampilan kartu untuk ponsel; tabel penuh digunakan mulai tablet/desktop. */}
             <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:hidden">
               {filteredTableData.length === 0 ? (
-                <div className="col-span-full flex flex-col items-center rounded-2xl border border-dashed border-[#c8d9e1] bg-[#FBEFB8]/80 px-5 py-9 text-center">
-                  <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[#E6D597] bg-[#FFF6CF] text-slate-400 shadow-sm">
-                    <Filter className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <p className="text-sm font-bold text-slate-800">Tidak ada baris yang cocok</p>
-                  <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-500">Tidak ditemukan bulan dengan kategori “{filterKategoriMagnitudo}” pada tahun {selectedYear}. Pilih kategori lain untuk melihat data.</p>
-                  <button type="button" onClick={() => setFilterKategoriMagnitudo('Semua')} className="mt-3 rounded-xl border border-[#D7C66F] bg-[#FFF6CF] px-3.5 py-2 text-xs font-bold text-[#2d5d78] shadow-sm transition hover:bg-[#F6E9AE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4282aa] focus-visible:ring-offset-2 motion-reduce:transition-none">Tampilkan semua bulan</button>
+                <div className="col-span-full rounded-2xl border border-dashed border-[#c8d9e1] bg-[#FBEFB8]/80 px-5 py-9 text-center">
+                  <p className="text-sm font-bold text-slate-800">Data bulanan belum tersedia</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">Belum ada baris data yang dapat ditampilkan untuk tahun {selectedYear}.</p>
                 </div>
               ) : filteredTableData.map((row) => (
                 <article key={`mobile-${row.bulan}`} className="rounded-2xl border border-[#E6D597] bg-[#FFF6CF] p-4 shadow-sm">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Bulan</p>
-                      <h3 className="mt-0.5 text-lg font-extrabold text-slate-900">{row.bulan}</h3>
-                    </div>
-                    <span className={`max-w-[58%] rounded-lg border px-2.5 py-1.5 text-right text-[11px] font-bold leading-snug ${getBadgeColor(row.kategoriMagnitudo)}`} title={row.deskripsiKategori}>
-                      {row.kategoriMagnitudo}
-                    </span>
+                  <div className="mb-3">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Bulan</p>
+                    <h3 className="mt-0.5 text-lg font-extrabold text-slate-900">{row.bulan}</h3>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <div className="rounded-xl border border-[#E6D597] bg-[#F6E9AE]/80 p-3">
@@ -993,7 +884,6 @@ function App() {
                       </div>
                     ))}
                   </div>
-                  <p className="mt-3 text-[11px] leading-relaxed text-slate-500">{row.deskripsiKategori}</p>
                 </article>
               ))}
               {filteredTableData.length > 0 && (
@@ -1002,13 +892,13 @@ function App() {
                     <span className="text-xs font-bold text-slate-600">Subtotal baris ditampilkan</span>
                     <span className="text-sm font-black tabular-nums text-[#356d8d]">{formatNumber(tableSubtotal.displayTotal)}</span>
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-500">{filteredTableData.length} bulan ditampilkan · subtotal mengikuti filter aktif.</p>
+                  <p className="mt-1 text-[11px] text-slate-500">{filteredTableData.length} bulan ditampilkan · subtotal dihitung dari seluruh bulan yang tersedia.</p>
                 </div>
               )}
             </div>
 
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[1050px] text-left border-collapse">
+              <table className="w-full min-w-[900px] text-left border-collapse">
                 <thead>
                   <tr className="bg-[#FAF0C6]/95 border-b border-[#E6D597] text-[11px]">
                     <th className="py-3.5 px-4 font-bold text-slate-500 uppercase tracking-wider">Bulan</th>
@@ -1023,20 +913,18 @@ function App() {
                     <th className="py-3 px-4 font-bold text-slate-400 uppercase tracking-wider text-center">M 3.1-4</th>
                     <th className="py-3 px-4 font-bold text-slate-400 uppercase tracking-wider text-center">M 4.1-5</th>
                     <th className="py-3 px-4 font-bold text-slate-400 uppercase tracking-wider text-center">M {'>'} 5.0</th>
-                    <th className="py-3 px-4 font-bold text-slate-500 uppercase tracking-wider text-center border-l border-[#E6D597]">Kategori Magnitudo Tertinggi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
                   {filteredTableData.length === 0 ? (
                     <tr>
-                      <td colSpan="9" className="px-6 py-12">
+                      <td colSpan="8" className="px-6 py-12">
                         <div className="mx-auto flex max-w-md flex-col items-center text-center">
                           <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[#E6D597] bg-[#FBEFB8] text-slate-400">
-                            <Filter className="h-5 w-5" aria-hidden="true" />
+                            <Database className="h-5 w-5" aria-hidden="true" />
                           </span>
-                          <p className="text-sm font-bold text-slate-800">Tidak ada baris yang cocok</p>
-                          <p className="mt-1 text-xs leading-relaxed text-slate-500">Tidak ditemukan bulan dengan kategori “{filterKategoriMagnitudo}” pada tahun {selectedYear}.</p>
-                          <button type="button" onClick={() => setFilterKategoriMagnitudo('Semua')} className="mt-3 rounded-xl border border-[#D7C66F] bg-[#FFF6CF] px-3.5 py-2 text-xs font-bold text-[#2d5d78] shadow-sm transition hover:bg-[#F6E9AE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4282aa] focus-visible:ring-offset-2 motion-reduce:transition-none">Tampilkan semua bulan</button>
+                          <p className="text-sm font-bold text-slate-800">Data bulanan belum tersedia</p>
+                          <p className="mt-1 text-xs leading-relaxed text-slate-500">Belum ada data bulanan yang dapat ditampilkan untuk tahun {selectedYear}.</p>
                         </div>
                       </td>
                     </tr>
@@ -1052,15 +940,6 @@ function App() {
                         <td className="py-3.5 px-4 text-center text-orange-600 font-semibold tabular-nums">{formatNumber(row.m_4_5)}</td>
                         <td className="py-3.5 px-4 text-center text-red-700 font-bold tabular-nums">{formatNumber(row.m_atas_5)}</td>
 
-                        <td className="py-3.5 px-4 text-center border-l border-[#E6D597]">
-                          <span
-                            title={row.deskripsiKategori}
-                            aria-label={row.deskripsiKategori}
-                            className={`px-3 py-1 rounded-lg text-xs font-bold border whitespace-nowrap ${getBadgeColor(row.kategoriMagnitudo)}`}
-                          >
-                            {row.kategoriMagnitudo}
-                          </span>
-                        </td>
                       </tr>
                     ))
                   )}
@@ -1075,7 +954,6 @@ function App() {
                     <td className="px-4 py-3.5 text-center text-slate-700 tabular-nums">{formatNumber(tableSubtotal.m_3_4)}</td>
                     <td className="px-4 py-3.5 text-center text-orange-700 tabular-nums">{formatNumber(tableSubtotal.m_4_5)}</td>
                     <td className="px-4 py-3.5 text-center text-red-700 tabular-nums">{formatNumber(tableSubtotal.m_atas_5)}</td>
-                    <td className="px-4 py-3.5 text-center text-slate-500 font-semibold">{filteredTableData.length} bulan</td>
                   </tr>
                 </tfoot>
               </table>
